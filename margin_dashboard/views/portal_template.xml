@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Simple approach: Add info to order cards -->
+    <template id="portal_orders_simple_margin" inherit_id="sale.portal_my_orders" name="Simple Margin Badge">
+
+        <!-- Add badge after order name -->
+        <xpath expr="//t[@t-foreach='orders']//a[@t-att-href='order.get_portal_url()']" position="after">
+            <t t-if="request.env.user.has_group('sales_team.group_sale_manager')">
+                <!-- Show margin indicator for managers -->
+                <br/>
+                <small>
+                    <span t-attf-class="#{order.margin_badge_class}"
+                          t-esc="order.margin_badge_text"/>
+                </small>
+            </t>
+            <t t-else="">
+                <!-- Show delivery time for customers -->
+                <br/>
+                <small>
+                    <span class="badge bg-info delivery-badge" t-esc="order.delivery_time_display"/>
+                </small>
+            </t>
+        </xpath>
+    </template>
+
+    <!-- Simple order detail enhancement -->
+    <template id="portal_order_simple_detail" inherit_id="sale.sale_order_portal_template" name="Simple Order Detail">
+
+        <!-- Add after order total -->
+        <xpath expr="//div[contains(@class,'row')]//span[@t-field='sale_order.amount_total']" position="after">
+            <t t-if="request.env.user.has_group('sales_team.group_sale_manager')">
+                <br/>
+                <span t-attf-class="#{sale_order.margin_badge_class}"
+                      t-esc="sale_order.margin_badge_text"/>
+            </t>
+            <t t-else="">
+                <br/>
+                <span class="badge bg-info delivery-badge" t-esc="sale_order.delivery_time_display"/>
+            </t>
+        </xpath>
+    </template>
+
+</odoo>

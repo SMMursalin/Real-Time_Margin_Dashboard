@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates>
+    <t t-name="margin_dashboard.PopupTemplate" owl="1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+
+                <!-- Header with controls -->
+                <div class="modal-header bg-primary text-white">
+                    <h4 class="modal-title">📊 Real-Time Margin Dashboard</h4>
+                    <div class="d-flex align-items-center">
+                        <button type="button" class="btn btn-sm btn-outline-light me-2"
+                                t-on-click="toggleAutoRefresh">
+                            <i t-attf-class="fa {{ state.autoRefresh ? 'fa-pause' : 'fa-play' }}"></i>
+                            <t t-if="state.autoRefresh">Auto-refresh ON</t>
+                            <t t-else="">Auto-refresh OFF</t>
+                        </button>
+                        <button type="button" class="btn-close btn-close-white" t-on-click="close"></button>
+                    </div>
+                </div>
+
+                <!-- Body -->
+                <div class="modal-body">
+
+                    <!-- Loading State -->
+                    <div t-if="state.isLoading" class="text-center p-5">
+                        <div class="spinner-border text-primary mb-3" role="status"></div>
+                        <p>Loading margin analysis...</p>
+                    </div>
+
+                    <!-- Main Content -->
+                    <div t-if="!state.isLoading">
+
+                        <!-- Smart Margin Card -->
+                        <div class="margin-card p-4 mb-4" t-on-click="toggleBreakdown"
+                             style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border-radius: 15px; cursor: pointer; transition: transform 0.3s;">
+                            <h5 class="text-center mb-4">✨ Smart Margin Card</h5>
+                            <div class="row text-center">
+                                <div class="col-3">
+                                    <div class="metric">
+                                        <div class="metric-label" style="opacity: 0.9; font-size: 0.9em;">Total Revenue</div>
+                                        <div class="metric-value" style="font-size: 1.8em; font-weight: bold;"
+                                             t-esc="formatCurrency(state.summary.totalRevenue)"></div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="metric">
+                                        <div class="metric-label" style="opacity: 0.9; font-size: 0.9em;">Total COGS</div>
+                                        <div class="metric-value" style="font-size: 1.8em; font-weight: bold;"
+                                             t-esc="formatCurrency(state.summary.totalCogs)"></div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="metric">
+                                        <div class="metric-label" style="opacity: 0.9; font-size: 0.9em;">Net Margin</div>
+                                        <div class="metric-value" style="font-size: 1.8em; font-weight: bold;"
+                                             t-esc="formatCurrency(state.summary.netMargin)"></div>
+                                    </div>
+                                </div>
+                                <div class="col-3">
+                                    <div class="metric">
+                                        <div class="metric-label" style="opacity: 0.9; font-size: 0.9em;">Margin %</div>
+                                        <div class="metric-value" style="font-size: 1.8em; font-weight: bold;"
+                                             t-esc="formatPercentage(state.summary.marginPercentage)"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-center mt-3" style="opacity: 0.8; font-size: 0.9em;">
+                                👆 <t t-if="!state.showBreakdown">Click to view breakdown</t>
+                                <t t-else="">Click to hide breakdown</t>
+                            </div>
+                        </div>
+
+                        <!-- Breakdown Table -->
+                        <div t-if="state.showBreakdown" class="breakdown-section"
+                             style="background: #f8f9fa; padding: 25px; border-radius: 15px; animation: slideDown 0.3s ease-out;">
+                            <h5 class="mb-4">📋 Interactive Product Breakdown</h5>
+
+                            <div class="table-responsive">
+                                <table class="table table-hover" style="background: white; border-radius: 10px; overflow: hidden;">
+                                    <thead class="table-primary">
+                                        <tr>
+                                            <th>Product</th>
+                                            <th>Sold Qty</th>
+                                            <th>Unit Price</th>
+                                            <th>Landed Cost</th>
+                                            <th>Overhead</th>
+                                            <th>Line Margin</th>
+                                            <th>Margin %</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="state.marginData" t-as="product" t-key="product_index"
+                                            style="transition: background-color 0.2s;">
+                                            <td>
+                                                <strong t-esc="product.product_name"></strong>
+                                                <br/>
+                                                <small class="text-muted" t-esc="formatCurrency(product.revenue) + ' revenue'"></small>
+                                            </td>
+                                            <td t-esc="product.qty"></td>
+                                            <td t-esc="formatCurrency(product.unit_price)"></td>
+                                            <td>
+                                                <span t-esc="formatCurrency(product.landed_cost)"></span>
+                                                <br/>
+                                                <small class="text-info">+ freight, customs</small>
+                                            </td>
+                                            <td t-esc="formatCurrency(product.overhead)"></td>
+                                            <td t-attf-class="{{ getMarginClass(product.line_margin) }}">
+                                                <span t-esc="getMarginIcon(product.line_margin)"></span>
+                                                <span t-esc="formatCurrency(product.line_margin)"></span>
+                                            </td>
+                                            <td t-attf-class="{{ getMarginClass(product.line_margin) }}"
+                                                t-esc="formatPercentage(product.margin_percentage)"></td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary"
+                                                        t-on-click="() => this.showCostDetails(product)">
+                                                    <i class="fa fa-expand"></i> Expand
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer -->
+                <div class="modal-footer bg-light">
+                    <div class="me-auto">
+                        <small class="text-muted">
+                            <i class="fa fa-info-circle"></i>
+                            Last updated: <span t-esc="new Date().toLocaleTimeString()"></span>
+                        </small>
+                    </div>
+                    <button type="button" class="btn btn-secondary" t-on-click="close">Close</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enhanced Cost Details Modal -->
+        <div t-if="state.selectedProduct" class="modal d-block" style="background: rgba(0,0,0,0.6);">
+            <div class="modal-dialog modal-lg">
+                <div class="modal-content" style="border-radius: 15px; border: none; box-shadow: 0 10px 30px rgba(0,0,0,0.3);">
+                    <div class="modal-header bg-info text-white" style="border-radius: 15px 15px 0 0;">
+                        <h5 class="modal-title">
+                            🔍 Cost Breakdown - <span t-esc="state.selectedProduct.product_name"></span>
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" t-on-click="closeCostDetails"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <!-- Cost Composition Chart -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <h6 class="text-primary">📊 Cost Composition</h6>
+                                <table class="table table-sm">
+                                    <tr>
+                                        <td><i class="fa fa-cube text-primary"></i> <strong>Material Cost:</strong></td>
+                                        <td class="text-end" t-esc="formatCurrency(state.selectedProduct.cost_breakdown.material_cost)"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="fa fa-truck text-warning"></i> <strong>Freight:</strong></td>
+                                        <td class="text-end" t-esc="formatCurrency(state.selectedProduct.cost_breakdown.freight)"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="fa fa-globe text-info"></i> <strong>Customs:</strong></td>
+                                        <td class="text-end" t-esc="formatCurrency(state.selectedProduct.cost_breakdown.customs)"></td>
+                                    </tr>
+                                    <tr>
+                                        <td><i class="fa fa-plus text-secondary"></i> <strong>Other:</strong></td>
+                                        <td class="text-end" t-esc="formatCurrency(state.selectedProduct.cost_breakdown.other)"></td>
+                                    </tr>
+                                    <tr class="table-primary">
+                                        <td><strong>Subtotal (Landed Cost):</strong></td>
+                                        <td class="text-end"><strong t-esc="formatCurrency(state.selectedProduct.landed_cost)"></strong></td>
+                                    </tr>
+                                    <tr class="table-warning">
+                                        <td><strong>+ Overhead (15%):</strong></td>
+                                        <td class="text-end"><strong t-esc="formatCurrency(state.selectedProduct.overhead)"></strong></td>
+                                    </tr>
+                                    <tr class="table-success">
+                                        <td><strong>= Total Cost:</strong></td>
+                                        <td class="text-end"><strong t-esc="formatCurrency(state.selectedProduct.total_cost)"></strong></td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <div class="col-6">
+                                <h6 class="text-success">💰 Profitability Analysis</h6>
+                                <div class="alert alert-light">
+                                    <table class="table table-sm mb-0">
+                                        <tr>
+                                            <td><strong>Revenue:</strong></td>
+                                            <td class="text-end" t-esc="formatCurrency(state.selectedProduct.revenue)"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Total Cost:</strong></td>
+                                            <td class="text-end" t-esc="formatCurrency(state.selectedProduct.total_cost)"></td>
+                                        </tr>
+                                        <tr t-attf-class="table-{{ state.selectedProduct.line_margin >= 0 ? 'success' : 'danger' }}">
+                                            <td><strong>Line Margin:</strong></td>
+                                            <td class="text-end">
+                                                <strong t-esc="formatCurrency(state.selectedProduct.line_margin)"></strong>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Margin %:</strong></td>
+                                            <td class="text-end">
+                                                <strong t-esc="formatPercentage(state.selectedProduct.margin_percentage)"></strong>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" t-on-click="closeCostDetails">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>
